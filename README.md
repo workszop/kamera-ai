@@ -2,6 +2,8 @@
 
 Five vision tasks in the browser: classification, detection, oriented boxes, pose and segmentation, on samples, your own pictures or the camera. For each task you can also label a picture yourself and see the entry a training dataset would store, which shows why some data is much harder to prepare than other data. Polish by default, English with the switch in the top bar or `?lang=en`. It runs the smallest [LibreYOLO26](https://github.com/LibreYOLO/libreyolo26) models (size n) on the visitor's own device, so pictures never leave it. It uses WebGPU when there is a real GPU and WASM otherwise.
 
+Live at <https://kamera-ai.warsztaty-ai.com/>.
+
 No build step. To run it locally: `python3 -m http.server`, then open <http://localhost:8000>. Opening the file directly will not work.
 
 | File | What it does |

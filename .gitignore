@@ -10,3 +10,14 @@
 __pycache__/
 node_modules/
 .DS_Store
+
+# Working artifacts
+mockups/
+plans/
+superpowers/
+scratch/
+progress.md
+review*.md
+*.plan.md
+*.draft.*
+.playwright-cli/
