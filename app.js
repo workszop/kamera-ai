@@ -2,6 +2,7 @@ import { LABELS } from './labels.js';
 import { T } from './i18n.js';
 import { icon } from './icons.js';
 import { TASKS, TONE, TASK_ICON, LIMBS, VALUES, showExercise, drawComparison } from './dataset.js';
+import { showChat, redrawChat } from './chat.js';
 
 const $ = id => document.getElementById(id);
 const SAMPLE = { classify: 'classify.jpg', detect: 'detect.jpg', obb: 'orient.jpg', pose: 'pose.jpg', segment: 'segment.jpg' };
@@ -416,6 +417,7 @@ function setLang(next) {
   if (!$('status').hidden) $('statusText').textContent = texts.loading;
   showSliders();
   renderComparison();
+  showChat(T[lang], LABELS[lang].detect, lang);
   renderTask();
   render();
 }
@@ -511,4 +513,4 @@ const FONTS = ['400 1em Outfit', '700 1em Outfit', '400 1em "IBM Plex Sans"', '6
 Promise.race([
   Promise.all(FONTS.map(f => document.fonts.load(f).catch(() => null))),
   new Promise(done => setTimeout(done, 1500)),
-]).then(() => { document.documentElement.classList.add('app-ready'); renderComparison(); render(); });
+]).then(() => { document.documentElement.classList.add('app-ready'); renderComparison(); redrawChat(); render(); if (hash === 'chat') $('chat').scrollIntoView(); });
