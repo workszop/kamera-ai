@@ -1,0 +1,12 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local files
+*.pt
+__pycache__/
+node_modules/
+.DS_Store
