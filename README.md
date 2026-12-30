@@ -6,6 +6,8 @@ Live at <https://kamera-ai.warsztaty-ai.com/>.
 
 No build step. To run it locally: `python3 -m http.server`, then open <http://localhost:8000>. Opening the file directly will not work.
 
+Before publishing a change to a script or stylesheet, raise the `?v=` numbers in `index.html` (`sed -i 's/\(css\|js\)?v=[0-9]*/\1?v=4/g' index.html`). Cloudflare caches those files for hours, so without it visitors get the new page with old code.
+
 | File | What it does |
 |------|--------------|
 | `index.html`, `style.css`, `edulab.css` | the page and the edulab design tokens |
