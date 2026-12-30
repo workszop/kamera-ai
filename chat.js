@@ -107,7 +107,6 @@ function render() {
     el('li', { className: cls === FOCUS[question] ? 'on' : '' }, `${names[cls]} `, el('b', { textContent: n }))));
   $('yoloNote').textContent = texts.detector[question];
 
-  $('askText').textContent = texts.questions[question];
   $('answerText').textContent = state.words ? words().slice(0, state.words).join(' ') : texts.empty;
   $('nextWord').disabled = $('allWords').disabled = finished();
   $('verdict').hidden = !finished();

@@ -22,6 +22,7 @@ const MAX_SIDE = 1280;
 
 const state = {
   task: 'classify', backend: 'wasm',
+  chat: false,       // the chat tab is open instead of a task
   own: null,         // the visitor's picture; stays when the task changes
   picture: null,     // canvas the current request was made from
   shown: null,       // canvas that belongs to `result`
@@ -354,12 +355,14 @@ function renderSteps() {
 function renderTask() {
   const { task } = state, info = T[lang].tasks[task], tone = TONE[task];
   for (const tab of $('tabs').children) {
-    const on = tab.dataset.task === task;
-    tab.textContent = T[lang].tasks[tab.dataset.task].name;
+    const on = tab.dataset.task === (state.chat ? 'chat' : task);
+    tab.textContent = T[lang].tasks[tab.dataset.task]?.name || ui().chatLink;
     tab.setAttribute('aria-selected', String(on));
     tab.tabIndex = on ? 0 : -1;
-    if (on) $('panel').setAttribute('aria-labelledby', tab.id);
+    if (on && !state.chat) $('panel').setAttribute('aria-labelledby', tab.id);
   }
+  for (const id of ['panel', 'compare', 'how', 'scores']) $(id).hidden = state.chat;
+  $('chat').hidden = !state.chat;
   $('dataBadge').className = `badge badge-lg tone-${tone}`;
   $('dataBadge').innerHTML = icon(TASK_ICON[task]);
   $('exStage').dataset.tone = $('exRecord').dataset.tone = tone;
@@ -424,7 +427,17 @@ function setLang(next) {
 
 // ---------- controls ----------
 
+function openTab(name) {
+  if (name !== 'chat') return setTask(name);
+  stopCamera();
+  state.chat = true;
+  history.replaceState(null, '', '#chat');
+  renderTask();
+  redrawChat();
+}
+
 function setTask(task) {
+  state.chat = false;
   state.task = task;
   state.result = null;
   state.hidden.clear();
@@ -438,12 +451,12 @@ function setTask(task) {
   else { render(); openSample(); }
 }
 
-for (const task of TASKS) {
+for (const task of [...TASKS, 'chat']) {
   const tab = el('button', { id: `tab-${task}`, type: 'button' });
   tab.dataset.task = task;
   tab.setAttribute('role', 'tab');
-  tab.setAttribute('aria-controls', 'panel');
-  tab.onclick = () => task !== state.task && setTask(task);
+  tab.setAttribute('aria-controls', task === 'chat' ? 'chat' : 'panel');
+  tab.onclick = () => task !== (state.chat ? 'chat' : state.task) && openTab(task);
   $('tabs').append(tab);
 }
 for (const b of $('lang').children) {
@@ -466,8 +479,8 @@ for (const node of document.querySelectorAll('[data-icon]')) node.innerHTML = ic
 $('tabs').onkeydown = e => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (!step) return;
-  const tabs = [...$('tabs').children], to = tabs[(tabs.findIndex(t => t.dataset.task === state.task) + step + tabs.length) % tabs.length];
-  setTask(to.dataset.task);
+  const tabs = [...$('tabs').children], to = tabs[(tabs.findIndex(t => t.getAttribute('aria-selected') === 'true') + step + tabs.length) % tabs.length];
+  openTab(to.dataset.task);
   to.focus();
 };
 
@@ -506,11 +519,11 @@ const hash = location.hash.slice(1);
 if (TASKS.includes(hash)) state.task = hash;
 setLang(lang);
 await chooseBackend();
-setTask(state.task);
+openTab(hash === 'chat' ? 'chat' : state.task);
 
 // Show the page once the fonts are there, then redraw what is painted on canvas
 const FONTS = ['400 1em Outfit', '700 1em Outfit', '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "Roboto Mono"'];
 Promise.race([
   Promise.all(FONTS.map(f => document.fonts.load(f).catch(() => null))),
   new Promise(done => setTimeout(done, 1500)),
-]).then(() => { document.documentElement.classList.add('app-ready'); renderComparison(); redrawChat(); render(); if (hash === 'chat') $('chat').scrollIntoView(); });
+]).then(() => { document.documentElement.classList.add('app-ready'); renderComparison(); redrawChat(); render(); });

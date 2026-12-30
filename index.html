@@ -34,7 +34,6 @@
     <button type="button" class="edu-nav-arrow" data-dir="1" data-label="next" hidden>›</button>
   </nav>
   <div class="edu-tools">
-    <a class="chat-link" href="#chat"><span data-icon="message-square-text"></span><span data-t="chatLink"></span></a>
     <div class="edu-seg edu-lang" id="lang" role="group" aria-label="Język / Language">
       <button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
     </div>
@@ -125,9 +124,16 @@
     <p class="todo"><strong data-t="try"></strong><span id="exTry"></span></p>
   </section>
 
-  <section class="sec" id="chat">
+  <section class="sec" id="scores">
+    <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="gauge"></span><h2 data-t="scoresHead"></h2></div>
+    <p class="sec-lead" data-t="scoresLead"></p>
+    <div class="card table-card"><table id="scoreTable"></table></div>
+  </section>
+
+  <section class="sec" id="chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
     <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="message-square-text"></span><h2 data-t="chatHead"></h2></div>
     <p class="todo"><strong data-t="todo"></strong><span data-t="chatTodo"></span></p>
+    <div data-fit class="chat-bench">
     <div class="chips" id="chatQuestions" role="group" data-label="chatTodo"></div>
     <div class="pair">
       <div class="card stage" data-tone="blue">
@@ -142,14 +148,14 @@
         <div class="card-head"><h3 data-t="chatModel"></h3></div>
         <canvas id="chatView" role="img" tabindex="0" data-label="chatCanvas" aria-describedby="patchText"></canvas>
         <div class="card-body talk">
-          <p class="ask" id="askText"></p>
-          <p class="reply" id="answerText" aria-live="polite"></p>
           <div class="actions">
             <button type="button" class="edu-btn" id="nextWord" data-t="nextWord"></button>
             <button type="button" class="btn-ghost" id="allWords" data-t="allWords"></button>
           </div>
+          <p class="reply" id="answerText" aria-live="polite"></p>
         </div>
       </div>
+    </div>
     </div>
     <div class="why tone-ink edu-block" id="verdict" role="status" hidden><h3 data-t="verdict"></h3><p id="verdictText"></p></div>
     <div class="card pieces">
@@ -164,12 +170,6 @@
     <h3 class="sub" data-t="chatCases"></h3>
     <ol class="cases" id="cases"></ol>
     <p class="edu-small src" id="chatNote"></p>
-  </section>
-
-  <section class="sec" id="scores">
-    <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="gauge"></span><h2 data-t="scoresHead"></h2></div>
-    <p class="sec-lead" data-t="scoresLead"></p>
-    <div class="card table-card"><table id="scoreTable"></table></div>
   </section>
 </main>
 
