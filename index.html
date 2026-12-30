@@ -1,94 +1,136 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pl" data-edu-page="lab">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Kamera AI · LibreYOLO26 in the browser</title>
-<meta name="description" content="Try LibreYOLO26 on five vision tasks: detection, segmentation, pose, oriented boxes and classification. Everything runs on your own device.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=1">
+<meta name="theme-color" content="#FFD500">
+<title>Kamera AI: jak komputer uczy się widzieć</title>
+<meta name="description" content="Pięć zadań widzenia komputerowego w przeglądarce: klasyfikacja, detekcja, obrócone ramki, poza i segmentacja. Sprawdź model, a potem przygotuj dane do jego nauki.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+  @keyframes boot-reveal { to { visibility: visible; } }
+  html:not(.app-ready) body { visibility: hidden; animation: boot-reveal 0s 4s forwards; }
+  @media print { html:not(.app-ready) body { visibility: visible; animation: none; } }
+</style>
+<noscript><style>html:not(.app-ready) body { visibility: visible; animation: none; }</style></noscript>
+<link rel="stylesheet" href="edulab.css">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
-<body>
-<header class="top">
-  <div class="container flex-between">
-    <strong>Kamera AI</strong>
-    <a class="back" href="https://github.com/LibreYOLO/libreyolo26" target="_blank" rel="noopener">Source on GitHub<svg class="icon" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg></a>
+<body class="edu">
+<header class="edu-header"><div class="edu-header-inner">
+  <img class="edu-logo" alt="edulab" src="img/edulab-mark-ink.png">
+  <span class="edu-wordmark">edulab</span>
+  <h1 class="edu-app-title">Kamera AI</h1>
+  <nav class="edu-nav" id="nav">
+    <button type="button" class="edu-nav-arrow" data-dir="-1" data-label="back" hidden>‹</button>
+    <div class="edu-nav-track" id="tabs" role="tablist" data-label="tasks"></div>
+    <button type="button" class="edu-nav-arrow" data-dir="1" data-label="next" hidden>›</button>
+  </nav>
+  <div class="edu-tools">
+    <div class="edu-seg edu-lang" id="lang" role="group" aria-label="Język / Language">
+      <button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
+    </div>
   </div>
-</header>
+</div></header>
 
-<main class="container">
-  <section class="intro">
-    <h1>One model family, five ways of seeing</h1>
-    <p>LibreYOLO26 is an open (Apache-2.0) YOLO family released in December 2026. Pick a task, then try a sample, your own picture or your camera. The network runs on your device, so your pictures never leave it.</p>
-  </section>
-
-  <div class="tabs" id="tabs" role="tablist" aria-label="Vision task"></div>
-
-  <div class="lab" id="panel" role="tabpanel">
-    <div>
-      <div class="stage" id="stage">
-        <canvas id="view" role="img" aria-label="Picture with the model's results"></canvas>
-        <div class="status" id="status" role="status" aria-live="polite"><span id="statusText">Loading…</span><div class="bar"><i id="bar"></i></div></div>
-        <div class="drop">Drop a picture here</div>
+<main class="lab">
+  <div id="panel" role="tabpanel">
+  <section data-fit id="workbench">
+    <div class="card">
+      <div class="card-head"><span class="tile-h"><span class="badge tone-ink" data-icon="image"></span><h2 class="h-card" data-t="picture"></h2></span></div>
+      <div class="view" id="stage">
+        <canvas id="view" role="img" data-label="canvas"></canvas>
+        <div class="status" id="status" role="status" aria-live="polite"><span id="statusText"></span><div class="bar"><i id="bar"></i></div></div>
+        <div class="drop" data-t="drop"></div>
       </div>
-      <div class="actions">
-        <button class="btn btn-primary" id="upload"><svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>Your picture</button>
-        <button class="btn btn-secondary" id="camera"><svg class="icon" viewBox="0 0 24 24"><path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/></svg><span>Camera</span></button>
-        <button class="btn btn-secondary" id="sample">Sample picture</button>
-        <input type="file" id="file" accept="image/*" hidden>
+      <div class="card-foot">
+        <div class="actions">
+          <button type="button" class="edu-btn" id="upload"><span data-icon="upload"></span><span data-t="upload"></span></button>
+          <button type="button" class="btn-ghost" id="camera"><span data-icon="video"></span><span id="cameraText"></span></button>
+          <button type="button" class="btn-ghost" id="sample"><span data-icon="image"></span><span data-t="sample"></span></button>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
       </div>
       <p class="error" id="error" role="alert" hidden></p>
     </div>
 
-    <aside class="side">
-      <section>
-        <h2 class="label" id="resultTitle">Found</h2>
+    <div class="card">
+      <div class="card-head"><span class="tile-h"><span class="badge tone-ink" data-icon="eye"></span><h2 class="h-card" id="resultTitle"></h2></span></div>
+      <div class="card-body side">
         <div id="results"></div>
-      </section>
-
-      <section id="controls">
-        <label class="slider"><span>Confidence <output id="confOut"></output></span>
-          <input type="range" id="conf" min="0.05" max="0.95" step="0.01" value="0.4"></label>
-        <p class="hint">How sure the model must be before a result counts.</p>
-        <label class="slider"><span>Allowed overlap (IoU) <output id="iouOut"></output></span>
-          <input type="range" id="iou" min="0.1" max="0.95" step="0.01" value="0.45"></label>
-        <p class="hint">Two boxes of one class that overlap more than this count as the same object.</p>
-        <label class="check"><input type="checkbox" id="raw"> Show the boxes before duplicates are removed</label>
-      </section>
-
-      <section>
-        <div class="flex-between"><h2 class="label">Time on this device</h2>
-          <select id="backend" aria-label="Run on"><option value="webgpu">GPU (WebGPU)</option><option value="wasm">CPU (WASM)</option></select></div>
-        <dl class="times" id="times"></dl>
-      </section>
-    </aside>
-  </div>
-
-  <section class="explain">
-    <h2 id="exTitle"></h2>
-    <p class="lead" id="exLead"></p>
-    <ol class="steps" id="steps"></ol>
-    <p class="try"><strong>Try this.</strong> <span id="exTry"></span></p>
+        <div id="controls">
+          <div class="slider-row"><label for="conf" data-t="conf" data-tip="confHint"></label><input type="range" id="conf" min="0.05" max="0.95" step="0.01" value="0.4"><output for="conf" id="confOut"></output></div>
+          <div class="slider-row"><label for="iou" data-t="iou" data-tip="iouHint"></label><input type="range" id="iou" min="0.1" max="0.95" step="0.01" value="0.45"><output for="iou" id="iouOut"></output></div>
+          <p class="edu-small" data-t="iouHint"></p>
+          <label class="check"><input type="checkbox" id="raw"> <span data-t="raw"></span></label>
+        </div>
+        <details class="more" id="timing">
+          <summary><span data-t="time"></span> <b id="total"></b></summary>
+          <dl class="times" id="times"></dl>
+          <label class="run-on"><span data-t="runOn"></span>
+            <select class="input" id="backend"><option value="webgpu" data-t="gpu"></option><option value="wasm" data-t="cpu"></option></select></label>
+        </details>
+      </div>
+    </div>
   </section>
 
-  <section class="scores">
-    <h2>The model behind each tab</h2>
-    <p>This page uses the smallest size, <b>n</b>. Scores are the ones its authors publish. They use a different measure for each task, so compare models within a row, not between rows.</p>
-    <div class="scroll"><table class="table">
-      <thead><tr><th>Task</th><th>Trained on</th><th>Measure</th><th>Size n</th><th>Size xl</th><th>Parameters (n)</th><th>Input</th></tr></thead>
-      <tbody>
-        <tr><td>Detection</td><td>COCO, 80 classes</td><td>box mAP</td><td>41.8</td><td>57.7</td><td>3.4 M</td><td>640 px</td></tr>
-        <tr><td>Segmentation</td><td>COCO, 80 classes</td><td>mask mAP</td><td>36.3</td><td>49.5</td><td>3.6 M</td><td>640 px</td></tr>
-        <tr><td>Pose</td><td>COCO, 17 body points</td><td>keypoint mAP</td><td>56.9</td><td>72.4</td><td>4.4 M</td><td>640 px</td></tr>
-        <tr><td>Oriented boxes</td><td>DOTA-v1.0, 15 classes</td><td>rotated mAP</td><td>37.2</td><td>43.3</td><td>3.5 M</td><td>1024 px</td></tr>
-        <tr><td>Classification</td><td>ImageNet, 1,000 classes</td><td>top-1 accuracy</td><td>73.4</td><td>84.3</td><td>2.9 M</td><td>224 px</td></tr>
-      </tbody>
-    </table></div>
+  <section class="sec" id="dataset">
+    <div class="sec-head"><span class="badge badge-lg" id="dataBadge"></span><h2 data-t="dataHead"></h2></div>
+    <div class="label-lab">
+      <div class="card stage" id="exStage">
+        <div class="card-head"><h3 id="exTitle"></h3></div>
+        <div class="card-body">
+          <p class="todo"><strong data-t="todo"></strong><span id="exTask" aria-live="polite"></span></p>
+          <div id="exChoices" class="chips" role="group"></div>
+          <canvas id="exView" role="img"></canvas>
+          <div class="actions" id="exActions"></div>
+        </div>
+      </div>
+      <div class="card stage" id="exRecord">
+        <div class="card-head"><h3 data-t="record"></h3></div>
+        <div class="card-body">
+          <pre id="exCode" tabindex="0"></pre>
+          <dl class="counters" id="exCounters"></dl>
+          <p class="feedback" id="exFeedback" role="status" hidden></p>
+          <p class="edu-small" data-t="refNote"></p>
+        </div>
+      </div>
+    </div>
+    <div class="row-cards facts" id="facts"></div>
+    <p class="edu-small src"><span data-t="source"></span> <a id="factSource" target="_blank" rel="noopener"></a></p>
+    <h3 class="sub" data-t="hardHead"></h3>
+    <div class="row-cards" id="hard"></div>
+  </section>
+  </div>
+
+  <section class="sec" id="compare">
+    <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="pencil-ruler"></span><h2 data-t="compareHead"></h2></div>
+    <p class="sec-lead" data-t="compareLead"></p>
+    <div class="row-cards five" id="compareCards"></div>
+    <div class="card" id="compareBars"></div>
+    <div class="why tone-ink edu-block"><h3 data-t="whyHead"></h3><p data-t="why"></p></div>
+  </section>
+
+  <section class="sec" id="how">
+    <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="network"></span><h2 data-t="howHead"></h2></div>
+    <ol class="row-cards steps" id="steps"></ol>
+    <p class="todo"><strong data-t="try"></strong><span id="exTry"></span></p>
+  </section>
+
+  <section class="sec" id="scores">
+    <div class="sec-head"><span class="badge badge-lg tone-ink" data-icon="gauge"></span><h2 data-t="scoresHead"></h2></div>
+    <p class="sec-lead" data-t="scoresLead"></p>
+    <div class="card table-card"><table id="scoreTable"></table></div>
   </section>
 </main>
 
-<footer><div class="container">
-  <p>Model and weights: <a href="https://github.com/LibreYOLO/libreyolo26">LibreYOLO26</a> by Xuban Ceccon, <a href="models/LICENSE">Apache-2.0</a>, converted to ONNX for this page. Runtime: <a href="https://onnxruntime.ai">ONNX Runtime Web</a>, MIT. Sample pictures: CC0 or public domain, <a href="samples/SOURCES.md">sources</a>.</p>
-</div></footer>
+<footer><p id="foot"></p></footer>
 </body>
 </html>

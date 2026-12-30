@@ -21,7 +21,7 @@ function fetchWeights(task) {
 
 async function download(task) {
   const res = await fetch(new URL(`models/${TASKS[task].file}`, import.meta.url));
-  if (!res.ok) throw new Error(`Could not download ${TASKS[task].file} (HTTP ${res.status}).`);
+  if (!res.ok) throw Object.assign(new Error('download'), { http: res.status });
   const total = Number(res.headers.get('content-length')) || 0;
   const parts = [], reader = res.body.getReader();
   let loaded = 0;
@@ -107,7 +107,7 @@ self.onmessage = ({ data }) => {
       else if (last?.task === data.task) finish(data.id, data.options, {});
       else postMessage({ type: 'result', id: data.id, stale: true });
     } catch (error) {
-      postMessage({ type: 'error', id: data.id, backend: data.backend, message: error?.message || String(error) });
+      postMessage({ type: 'error', id: data.id, backend: data.backend, message: error?.message || String(error), http: error?.http });
     }
   });
 };

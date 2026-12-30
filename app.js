@@ -1,83 +1,26 @@
 import { LABELS } from './labels.js';
+import { T } from './i18n.js';
+import { icon } from './icons.js';
+import { TASKS, TONE, TASK_ICON, LIMBS, VALUES, showExercise, drawComparison } from './dataset.js';
 
 const $ = id => document.getElementById(id);
-const fmt = n => n.toLocaleString('en');
-const shape = d => (d ? d.join(' × ') : '…');
+const SAMPLE = { classify: 'classify.jpg', detect: 'detect.jpg', obb: 'orient.jpg', pose: 'pose.jpg', segment: 'segment.jpg' };
 
-// What the page says about each task. `steps` may use the shapes and counts of the latest run.
-const INFO = {
-  detect: {
-    name: 'Detect', sample: 'detect.jpg',
-    title: 'Detection: what is there, and where?',
-    lead: 'The oldest question a YOLO answers. For every object it returns a class and an upright box.',
-    try: 'Tick “Show the boxes before duplicates are removed”, then drag the overlap slider to 0.95. The extra boxes stay, and you see why this clean-up step exists.',
-    steps: r => [
-      ['Fit the picture', 'It is scaled to 640 pixels and padded with grey, so its proportions stay the same.', '3 × 640 × 640'],
-      ['One look, many guesses', 'Three grids (80 × 80, 40 × 40 and 20 × 20 cells) cover small, medium and large objects. Each cell suggests one box and 80 class scores.', `boxes ${shape(r?.dims.boxes)} · scores ${shape(r?.dims.scores)}`],
-      ['Keep the confident ones', 'Guesses below the confidence slider are dropped.', r ? `${fmt(r.cells)} cells → ${fmt(r.candidateCount)} guesses` : '…'],
-      ['Remove duplicates', 'Neighbouring cells often see the same object. Non-maximum suppression keeps the best box of each group.', r ? `${fmt(r.candidateCount)} → ${fmt(r.dets.length)} objects` : '…'],
-    ],
-  },
-  segment: {
-    name: 'Segment', sample: 'segment.jpg',
-    title: 'Segmentation: which pixels belong to it?',
-    lead: 'Detection plus an outline. Each object gets its own mask, even when two of the same kind touch.',
-    try: 'Look at where two animals overlap: each keeps its own colour. That is instance segmentation. Semantic segmentation would paint them all alike.',
-    steps: r => [
-      ['Detect first', 'The same grids suggest boxes and classes, as in detection.', `boxes ${shape(r?.dims.boxes)}`],
-      ['Draw 32 shared sketches', 'Once per picture, the network draws 32 small grey pictures called prototypes.', `prototypes ${shape(r?.dims.prototypes)}`],
-      ['Mix them', 'Each object has 32 numbers: how much of every sketch to add or subtract. The sum is its mask, so a mask costs almost nothing extra.', `coefficients ${shape(r?.dims.mask_coefficients)}`],
-      ['Judge the mask', 'A separate output predicts how good the mask is. It is blended with the class score.', r ? `${fmt(r.candidateCount)} guesses → ${fmt(r.dets.length)} masks` : '…'],
-    ],
-  },
-  pose: {
-    name: 'Pose', sample: 'pose.jpg',
-    title: 'Pose: how is the body placed?',
-    lead: 'For each person the model finds 17 points: nose, eyes, ears, shoulders, elbows, wrists, hips, knees and ankles.',
-    try: 'Open your camera and hide one hand behind your back. Every point has its own visibility score, and points below 0.5 are not drawn.',
-    steps: r => [
-      ['Find people', 'Only one class is known here, person, and only the two coarser grids are used.', '3 × 640 × 640'],
-      ['Keep the best 300', 'Placing the points takes more work, so it is done only for the 300 most promising places.', `boxes ${shape(r?.dims.boxes)}`],
-      ['Place 17 points', 'Every point has a position across, a position down and a visibility score.', `keypoints ${shape(r?.dims.keypoints)}`],
-      ['Judge the pose', 'The final score rests mostly on how good the pose looks, and less on “this is a person”.', r ? `${fmt(r.candidateCount)} guesses → ${fmt(r.dets.length)} people` : '…'],
-    ],
-  },
-  obb: {
-    name: 'Oriented boxes', sample: 'orient.jpg',
-    title: 'Oriented boxes: which way does it point?',
-    lead: 'From above, things point in every direction. An upright box around a slanted plane is mostly tarmac, so this model adds an angle.',
-    try: 'Use it on aerial or satellite pictures. It has never been trained on photos taken from the ground, so expect odd answers there.',
-    steps: r => [
-      ['Use a bigger picture', 'Objects in aerial photos are tiny, so the input grows to 1024 pixels. That is 2.56 times the pixels of the other tasks.', '3 × 1024 × 1024'],
-      ['Predict five numbers', 'Centre across, centre down, width, height and angle.', `boxes ${shape(r?.dims.boxes)}`],
-      ['Score 15 classes', 'Planes, ships, vehicles, harbours, sports fields and so on, from the DOTA dataset.', `scores ${shape(r?.dims.scores)}`],
-      ['Compare turned boxes', 'Duplicates are removed as before, but the overlap of two turned rectangles has to be cut out as a polygon.', r ? `${fmt(r.candidateCount)} guesses → ${fmt(r.dets.length)} objects` : '…'],
-    ],
-  },
-  classify: {
-    name: 'Classify', sample: 'classify.jpg',
-    title: 'Classification: what is this a picture of?',
-    lead: 'One answer for the whole picture, with no location. It is the smallest and fastest of the five.',
-    try: 'Give it something outside its 1,000 classes, such as a person. It still has to answer, because the percentages always add up to 100.',
-    steps: r => [
-      ['Crop the middle', 'The short side becomes 256 pixels and the central 224 × 224 are kept. The bright square shows what the model sees.', '3 × 224 × 224'],
-      ['Shrink to a summary', 'The backbone, the same kind the other four tasks build on, turns the picture into one list of numbers. No grid and no boxes are needed.', '2.9 M parameters'],
-      ['Score 1,000 classes', 'Each ImageNet class gets a raw score, which can be any number.', `output ${shape(r?.dims.output)}`],
-      ['Turn scores into percentages', 'Softmax makes them positive and lets them add up to 100%.', r ? `best guess ${(r.dets[0].score * 100).toFixed(1)}%` : '…'],
-    ],
-  },
-};
+// Polish by default. ?lang=en in the address, or an earlier choice, changes it.
+const remembered = () => { try { return localStorage.getItem('kamera-lang'); } catch { return null; } };
+let lang = [new URLSearchParams(location.search).get('lang'), remembered()].find(l => T[l]) || 'pl';
+const ui = () => T[lang].ui;
+const decimal = text => (lang === 'pl' ? text.replace('.', ',') : text);
 
-const PALETTE = ['#2f8f7b', '#c8663a', '#4a74b8', '#b8912a', '#8a5aa8', '#b84a62', '#5d8a3c', '#3c93a8', '#a06a48', '#6a6fc0'];
+const PALETTE = ['#7A5AC2', '#177AA8', '#078342', '#C6478B', '#A85B00', '#44403C', '#4B55C4', '#00807A', '#8A3FA0', '#6B7A00'];
 const color = n => PALETTE[n % PALETTE.length];
 // Classes take colours in order of appearance, so the ones on screen differ for as long as possible
 const inks = new Map();
 const classColor = cls => color(inks.get(cls) ?? inks.set(cls, inks.size).get(cls));
-const LIMBS = [[15, 13], [13, 11], [16, 14], [14, 12], [11, 12], [5, 11], [6, 12], [5, 6], [5, 7], [6, 8], [7, 9], [8, 10], [1, 2], [0, 1], [0, 2], [1, 3], [2, 4], [3, 5], [4, 6]];
 const MAX_SIDE = 1280;
 
 const state = {
-  task: 'detect', backend: 'wasm',
+  task: 'classify', backend: 'wasm',
   own: null,         // the visitor's picture; stays when the task changes
   picture: null,     // canvas the current request was made from
   shown: null,       // canvas that belongs to `result`
@@ -114,9 +57,9 @@ async function next() {
 worker.onmessage = ({ data }) => {
   if (data.type === 'progress' || data.type === 'preparing') {
     if (data.task !== state.task) return;
-    if (data.type === 'preparing') return status(`Preparing the ${INFO[data.task].name.toLowerCase()} model…`, 1);
-    const mb = n => (n / 1e6).toFixed(1);
-    return status(`Downloading the model: ${mb(data.loaded)}${data.total ? ` of ${mb(data.total)}` : ''} MB`, data.total ? data.loaded / data.total : 0);
+    if (data.type === 'preparing') return status(ui().preparing, 1);
+    const mb = n => decimal((n / 1e6).toFixed(1));
+    return status(ui().downloading(mb(data.loaded), data.total && mb(data.total)), data.total ? data.loaded / data.total : 0);
   }
   const job = inFlight;
   busy = false;
@@ -130,21 +73,21 @@ worker.onmessage = ({ data }) => {
   if (state.stream && !waiting) grabFrame();
   else next();
 };
-worker.onerror = e => { busy = false; status(null); showError(`The model could not start in this browser. ${e.message || ''}`); };
+worker.onerror = e => { busy = false; status(null); showError(`${ui().errStart} ${e.message || ''}`); };
 
 function failed(data, job) {
-  if (data.backend === 'webgpu') {
+  if (data.backend === 'webgpu' && !data.http) {
     // Drivers differ: when the GPU refuses, carry on with the CPU
     state.backend = 'wasm';
     $('backend').value = 'wasm';
-    showError('The GPU could not run this model, so the page switched to the CPU.');
+    showError(ui().errGpu);
     console.warn(data.message);
     if (!waiting && job.picture) waiting = { ...job, task: state.task };
     return;
   }
   status(null);
   stopCamera();
-  showError(data.message);
+  showError(data.http ? ui().errDownload(data.http) : ui().errRun(data.message));
 }
 
 function status(text, part) {
@@ -176,7 +119,7 @@ function setPicture(canvas) {
   state.picture = canvas;
   state.shown = canvas;
   state.result = null;
-  status('Looking…', 0);
+  status(ui().looking, 0);
   render();
   request('run', canvas);
 }
@@ -191,7 +134,7 @@ async function openPicture(blob, own) {
     if (own || task === state.task) setPicture(canvas);
   } catch {
     status(null);
-    showError('This file could not be opened as a picture. Try a JPEG, PNG or WebP file.');
+    showError(ui().errFile);
   }
 }
 
@@ -199,13 +142,13 @@ async function openSample() {
   const task = state.task;
   state.own = null;
   try {
-    const res = await fetch(`samples/${INFO[task].sample}`);
+    const res = await fetch(`samples/${SAMPLE[task]}`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = await res.blob();
     if (task === state.task && !state.own && !state.stream) await openPicture(blob, false);
   } catch (e) {
     status(null);
-    showError(`The sample picture could not be loaded (${e.message}).`);
+    showError(ui().errSample(e.message));
   }
 }
 
@@ -220,16 +163,16 @@ const video = Object.assign(document.createElement('video'), { muted: true, play
 
 async function startCamera() {
   showError();
-  if (!navigator.mediaDevices?.getUserMedia) return showError('The camera needs a secure (https) page and a browser that supports it.');
+  if (!navigator.mediaDevices?.getUserMedia) return showError(ui().errSecure);
   try {
     state.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
     video.srcObject = state.stream;
     await video.play();
-    $('camera').lastElementChild.textContent = 'Stop camera';
+    $('cameraText').textContent = ui().stopCamera;
     if (!busy) grabFrame();
   } catch (e) {
     stopCamera();
-    showError(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in the address bar, then try again.' : `The camera could not start (${e.message}).`);
+    showError(e.name === 'NotAllowedError' ? ui().errBlocked : ui().errCamera(e.message));
   }
 }
 
@@ -237,7 +180,7 @@ function stopCamera() {
   if (!state.stream) return;
   for (const track of state.stream.getTracks()) track.stop();
   state.stream = null;
-  $('camera').lastElementChild.textContent = 'Camera';
+  $('cameraText').textContent = ui().camera;
   if (state.picture) state.own = state.picture; // the last frame stays as a picture to explore
 }
 
@@ -296,8 +239,8 @@ function drawObjects({ dets, candidates }) {
 
   // Best results last, so their labels end up on top. In a crowd, small boxes go without.
   const zoom = view.width / (view.clientWidth || view.width); // keeps labels readable on small screens
-  const size = Math.max(15 * unit, 11 * zoom), names = LABELS[task];
-  ctx.font = `600 ${size}px Inter, sans-serif`;
+  const size = Math.max(15 * unit, 14 * zoom), names = LABELS[lang][task];
+  ctx.font = `600 ${size}px "IBM Plex Sans", sans-serif`;
   ctx.textBaseline = 'middle';
   for (const { d, ink } of [...list].reverse()) {
     const [x, y, wide] = d.poly
@@ -347,7 +290,7 @@ function drawCrop() {
   const side = Math.min(view.width, view.height) * 224 / 256, x = (view.width - side) / 2, y = (view.height - side) / 2;
   ctx.fillStyle = 'rgba(255,255,255,.6)';
   ctx.beginPath(); ctx.rect(0, 0, view.width, view.height); ctx.rect(x, y, side, side); ctx.fill('evenodd');
-  ctx.strokeStyle = '#1e3932'; ctx.lineWidth = Math.max(2, view.width / 500); ctx.strokeRect(x, y, side, side);
+  ctx.strokeStyle = '#1C1917'; ctx.lineWidth = Math.max(2, view.width / 500); ctx.strokeRect(x, y, side, side);
 }
 
 // ---------- side panel ----------
@@ -359,25 +302,25 @@ const el = (tag, props = {}, ...children) => {
 };
 
 function renderResults() {
-  const { result, task } = state, box = $('results'), names = LABELS[task];
-  $('resultTitle').textContent = task === 'classify' ? 'Best five guesses' : 'Found';
-  if (!result) return box.replaceChildren(el('p', { className: 'note', textContent: 'Waiting for the model.' }));
+  const { result, task } = state, box = $('results'), names = LABELS[lang][task];
+  $('resultTitle').textContent = task === 'classify' ? ui().best : ui().found;
+  if (!result) return box.replaceChildren(el('p', { className: 'note', textContent: ui().waiting }));
   if (task === 'classify') {
     return box.replaceChildren(...result.dets.map(d => {
       const fill = el('i');
       fill.style.width = `${d.score * 100}%`;
-      return el('div', { className: 'guess' }, el('span', { textContent: names[d.cls] }), el('span', { textContent: `${(d.score * 100).toFixed(1)}%` }), el('div', {}, fill));
+      return el('div', { className: 'guess' }, el('span', {}, names[d.cls], ...(lang === 'pl' && names[d.cls] !== LABELS.en.classify[d.cls] ? [el('small', { textContent: LABELS.en.classify[d.cls], lang: 'en' })] : [])), el('b', { textContent: decimal(`${(d.score * 100).toFixed(1)}%`) }), el('div', {}, fill));
     }));
   }
   const counts = new Map();
   for (const d of result.dets) counts.set(d.cls, (counts.get(d.cls) || 0) + 1);
   for (const cls of state.hidden) if (!counts.has(cls)) counts.set(cls, 0);
-  if (!counts.size) return box.replaceChildren(el('p', { className: 'note', textContent: 'Nothing above this confidence. Lower the slider, or try another picture.' }));
+  if (!counts.size) return box.replaceChildren(el('p', { className: 'note', textContent: ui().nothing }));
   const focused = document.activeElement?.dataset?.cls;
   const chips = [...counts].sort((a, b) => b[1] - a[1]).map(([cls, n]) => {
     const dot = el('i');
-    dot.style.background = task === 'segment' || task === 'pose' ? '#8a8a8a' : classColor(cls);
-    const chip = el('button', { className: 'chip', type: 'button', title: 'Show or hide' }, dot, `${names[cls]} `, el('b', { textContent: n }));
+    dot.style.background = task === 'segment' || task === 'pose' ? '#857C69' : classColor(cls);
+    const chip = el('button', { className: 'chip', type: 'button', title: ui().toggle }, dot, `${names[cls]} `, el('b', { textContent: n }));
     chip.dataset.cls = cls;
     chip.setAttribute('aria-pressed', String(!state.hidden.has(cls)));
     chip.onclick = () => { state.hidden.has(cls) ? state.hidden.delete(cls) : state.hidden.add(cls); render(); };
@@ -388,15 +331,93 @@ function renderResults() {
 }
 
 function renderTimes() {
-  const t = state.result?.timing, ms = v => (v == null ? '–' : `${v < 10 ? v.toFixed(1) : Math.round(v)} ms`);
-  const rows = [['Fit the picture', t?.pre], ['Run the network', t?.infer], ['Read the answer', t?.post], ['Total', t && t.pre + t.infer + t.post]];
-  $('times').replaceChildren(...rows.map(([name, v], i) =>
-    el('div', { className: i === 3 ? 'total' : '' }, el('dt', { textContent: name }), el('dd', { textContent: ms(v) }))));
+  const t = state.result?.timing, ms = v => (v == null ? '–' : `${v < 10 ? decimal(v.toFixed(1)) : Math.round(v)} ms`);
+  const values = [t?.pre, t?.infer, t?.post, t && t.pre + t.infer + t.post];
+  $('total').textContent = ms(values[3]);
+  $('times').replaceChildren(...ui().rows.map((name, i) => el('div', {}, el('dt', { textContent: name }), el('dd', { textContent: ms(values[i]) }))));
 }
 
+const card = (title, ...body) => el('div', { className: 'card' }, el('div', { className: 'card-head' }, el('h3', { textContent: title })), el('div', { className: 'card-body' }, ...body));
+
 function renderSteps() {
-  $('steps').replaceChildren(...INFO[state.task].steps(state.result).map(([title, text, code]) =>
-    el('li', {}, el('h3', { textContent: title }), el('p', { textContent: text }), el('code', { textContent: code }))));
+  $('steps').replaceChildren(...T[lang].tasks[state.task].steps(state.result).map(([title, text, code]) => {
+    const li = el('li', { className: 'card' });
+    li.append(...card(title, el('p', { textContent: text }), el('code', { textContent: code })).childNodes);
+    return li;
+  }));
+}
+
+// ---------- texts around the model ----------
+
+/** Everything that depends on the task or the language, but not on the model's result */
+function renderTask() {
+  const { task } = state, info = T[lang].tasks[task], tone = TONE[task];
+  for (const tab of $('tabs').children) {
+    const on = tab.dataset.task === task;
+    tab.textContent = T[lang].tasks[tab.dataset.task].name;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    if (on) $('panel').setAttribute('aria-labelledby', tab.id);
+  }
+  $('dataBadge').className = `badge badge-lg tone-${tone}`;
+  $('dataBadge').innerHTML = icon(TASK_ICON[task]);
+  $('exStage').dataset.tone = $('exRecord').dataset.tone = tone;
+  $('exTitle').textContent = info.title;
+  $('exTry').textContent = info.try;
+  $('facts').replaceChildren(...info.facts.map(([n, text]) => el('div', { className: `fact edu-block tone-${tone}` }, el('b', { textContent: n }), el('span', { textContent: text }))));
+  [$('factSource').textContent, $('factSource').href] = info.src;
+  $('hard').replaceChildren(...info.hard.map(([title, text]) => {
+    const c = card(title, el('p', { textContent: text })), badge = el('span', { className: `badge tone-${tone}` }), head = c.firstChild;
+    badge.innerHTML = icon('triangle-alert');
+    head.replaceChildren(el('span', { className: 'tile-h' }, badge, head.firstChild));
+    return c;
+  }));
+  $('controls').hidden = task === 'classify';
+  showExercise(task, T[lang], lang);
+}
+
+function renderComparison() {
+  const most = Math.max(...Object.values(VALUES)), { value, values, labeller, correct } = ui();
+  $('compareCards').replaceChildren(...TASKS.map(task => {
+    const info = T[lang].tasks[task], canvas = el('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', `${info.name}: ${info.human}`);
+    drawComparison(canvas, task, LABELS[lang].pose[0]);
+    const c = card(info.name, canvas, el('p', {}, el('b', { textContent: labeller }), info.human), el('p', {}, el('b', { textContent: correct }), info.right));
+    c.classList.add('stage');
+    c.dataset.tone = TONE[task];
+    return c;
+  }));
+  $('compareBars').replaceChildren(el('div', { className: 'card-body' }, ...TASKS.map(task => {
+    const bar = el('i', { className: `tone-${TONE[task]}` });
+    bar.style.width = `${VALUES[task] / most * 100}%`;
+    return el('div', { className: 'vbar' }, el('b', { textContent: T[lang].tasks[task].name }), el('span', {}, bar), el('span', { textContent: `${VALUES[task]} ${VALUES[task] === 1 ? value : values}` }));
+  })));
+}
+
+function setLang(next) {
+  lang = next;
+  const texts = ui();
+  document.documentElement.lang = lang;
+  document.title = texts.docTitle;
+  document.querySelector('meta[name=description]').content = texts.docDesc;
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = texts[node.dataset.t];
+  for (const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label', texts[node.dataset.label]);
+  for (const node of document.querySelectorAll('[data-tip]')) node.title = texts[node.dataset.tip];
+  for (const b of $('lang').children) {
+    b.classList.toggle('active', b.dataset.lang === lang);
+    b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+  }
+  $('cameraText').textContent = state.stream ? texts.stopCamera : texts.camera;
+  $('foot').innerHTML = texts.foot;
+  const row = (tag, cells) => el('tr', {}, ...cells.map((text, i) => el(tag, { textContent: text, className: i > 2 ? 'num' : '' })));
+  $('scoreTable').replaceChildren(el('thead', {}, row('th', texts.th)), el('tbody', {}, ...texts.scores.map(cells => row('td', cells))));
+  showError();
+  if (!$('status').hidden) $('statusText').textContent = texts.loading;
+  showSliders();
+  renderComparison();
+  renderTask();
+  render();
 }
 
 // ---------- controls ----------
@@ -407,30 +428,38 @@ function setTask(task) {
   state.hidden.clear();
   inks.clear();
   history.replaceState(null, '', `#${task}`);
-  for (const tab of $('tabs').children) {
-    const on = tab.dataset.task === task;
-    tab.setAttribute('aria-selected', String(on));
-    tab.tabIndex = on ? 0 : -1;
-    if (on) $('panel').setAttribute('aria-labelledby', tab.id);
-  }
-  $('exTitle').textContent = INFO[task].title;
-  $('exLead').textContent = INFO[task].lead;
-  $('exTry').textContent = INFO[task].try;
-  $('controls').hidden = task === 'classify';
+  renderTask();
   showError();
-  status('Loading…', 0);
+  status(ui().loading, 0);
   if (state.stream) { render(); if (!busy) grabFrame(); }
   else if (state.own) setPicture(state.own);
   else { render(); openSample(); }
 }
 
-for (const [task, { name }] of Object.entries(INFO)) {
-  const tab = el('button', { id: `tab-${task}`, type: 'button', textContent: name });
+for (const task of TASKS) {
+  const tab = el('button', { id: `tab-${task}`, type: 'button' });
   tab.dataset.task = task;
   tab.setAttribute('role', 'tab');
   tab.setAttribute('aria-controls', 'panel');
   tab.onclick = () => task !== state.task && setTask(task);
   $('tabs').append(tab);
+}
+for (const b of $('lang').children) {
+  b.onclick = () => { try { localStorage.setItem('kamera-lang', b.dataset.lang); } catch { /* private mode */ } setLang(b.dataset.lang); };
+}
+for (const node of document.querySelectorAll('[data-icon]')) node.innerHTML = icon(node.dataset.icon);
+
+// Arrows appear only while the row of tasks does not fit
+{
+  const track = $('tabs'), [prev, next] = $('nav').querySelectorAll('.edu-nav-arrow');
+  const sync = () => {
+    const over = track.scrollWidth > track.clientWidth + 1;
+    prev.hidden = !over || track.scrollLeft <= 0;
+    next.hidden = !over || track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+  };
+  for (const b of [prev, next]) b.onclick = () => track.scrollBy({ left: b.dataset.dir * track.clientWidth * 0.8, behavior: 'smooth' });
+  track.addEventListener('scroll', sync, { passive: true });
+  new ResizeObserver(sync).observe(track);
 }
 $('tabs').onkeydown = e => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -442,14 +471,14 @@ $('tabs').onkeydown = e => {
 
 function showSliders() {
   $('confOut').textContent = `${Math.round($('conf').value * 100)}%`;
-  $('iouOut').textContent = (+$('iou').value).toFixed(2);
+  $('iouOut').textContent = decimal((+$('iou').value).toFixed(2));
 }
 for (const id of ['conf', 'iou']) $(id).oninput = () => { showSliders(); if (state.result && !state.stream) request('post'); };
 $('raw').onchange = render;
 $('backend').onchange = () => {
   state.backend = $('backend').value;
   showError();
-  if (state.picture && !state.stream) { status('Loading…', 0); request('run', state.picture); }
+  if (state.picture && !state.stream) { status(ui().loading, 0); request('run', state.picture); }
 };
 $('upload').onclick = () => $('file').click();
 $('file').onchange = () => { pickFile($('file').files[0]); $('file').value = ''; };
@@ -471,7 +500,15 @@ async function chooseBackend() {
   $('backend').value = state.backend;
 }
 
-showSliders();
+const hash = location.hash.slice(1);
+if (TASKS.includes(hash)) state.task = hash;
+setLang(lang);
 await chooseBackend();
-document.fonts?.load('600 15px Inter').then(() => state.result && render());
-setTask(INFO[location.hash.slice(1)] ? location.hash.slice(1) : 'detect');
+setTask(state.task);
+
+// Show the page once the fonts are there, then redraw what is painted on canvas
+const FONTS = ['400 1em Outfit', '700 1em Outfit', '400 1em "IBM Plex Sans"', '600 1em "IBM Plex Sans"', '400 1em "Roboto Mono"'];
+Promise.race([
+  Promise.all(FONTS.map(f => document.fonts.load(f).catch(() => null))),
+  new Promise(done => setTimeout(done, 1500)),
+]).then(() => { document.documentElement.classList.add('app-ready'); renderComparison(); render(); });
