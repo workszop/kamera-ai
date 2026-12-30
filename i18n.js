@@ -62,7 +62,7 @@ export const T = {
         ['Poza', 'COCO, 17 punktów ciała', 'mAP punktów', '56,9', '72,4', '4,4 mln', '640 px'],
         ['Segmentacja', 'COCO, 80 klas', 'mAP masek', '36,3', '49,5', '3,6 mln', '640 px'],
       ],
-      foot: 'Model i wagi: <a href="https://github.com/LibreYOLO/libreyolo26">LibreYOLO26</a>, autor Xuban Ceccon, licencja <a href="models/LICENSE">Apache-2.0</a>, przekonwertowane do ONNX. Obliczenia: <a href="https://onnxruntime.ai">ONNX Runtime Web</a>, MIT. Zdjęcia: CC0 lub domena publiczna, <a href="samples/SOURCES.md">źródła</a>. <a href="https://github.com/workszop/kamera-ai">Kod strony</a>.',
+      foot: 'Model i wagi: <a href="https://github.com/LibreYOLO/libreyolo26">LibreYOLO26</a>, autor Xuban Ceccon, licencja <a href="models/LICENSE">Apache-2.0</a>, przekonwertowane do ONNX. Obliczenia: <a href="https://onnxruntime.ai">ONNX Runtime Web</a>, MIT. Zdjęcia: CC0 lub domena publiczna, <a href="samples/SOURCES.md">źródła</a>.',
     },
     chat: {
       questions: { count: 'Ile osób jest na tym zdjęciu?', scene: 'Co się tu dzieje?', text: 'Co jest napisane na autobusie?', where: 'Gdzie jest autobus? Podaj ramkę w pikselach.' },
@@ -275,7 +275,7 @@ export const T = {
         ['Pose', 'COCO, 17 body points', 'keypoint mAP', '56.9', '72.4', '4.4 M', '640 px'],
         ['Segmentation', 'COCO, 80 classes', 'mask mAP', '36.3', '49.5', '3.6 M', '640 px'],
       ],
-      foot: 'Model and weights: <a href="https://github.com/LibreYOLO/libreyolo26">LibreYOLO26</a> by Xuban Ceccon, <a href="models/LICENSE">Apache-2.0</a>, converted to ONNX. Runtime: <a href="https://onnxruntime.ai">ONNX Runtime Web</a>, MIT. Pictures: CC0 or public domain, <a href="samples/SOURCES.md">sources</a>. <a href="https://github.com/workszop/kamera-ai">Source code</a>.',
+      foot: 'Model and weights: <a href="https://github.com/LibreYOLO/libreyolo26">LibreYOLO26</a> by Xuban Ceccon, <a href="models/LICENSE">Apache-2.0</a>, converted to ONNX. Runtime: <a href="https://onnxruntime.ai">ONNX Runtime Web</a>, MIT. Pictures: CC0 or public domain, <a href="samples/SOURCES.md">sources</a>.',
     },
     chat: {
       questions: { count: 'How many people are in this picture?', scene: 'What is going on here?', text: 'What is written on the bus?', where: 'Where is the bus? Give its box in pixels.' },
